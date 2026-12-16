@@ -1,6 +1,8 @@
 package com.iit.library.controller;
 
+import com.iit.library.model.Loan;
 import com.iit.library.model.Member;
+import com.iit.library.service.LoanService;
 import com.iit.library.service.MemberService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -14,9 +16,11 @@ import java.util.List;
 public class MemberController {
 
     private final MemberService memberService;
+    private final LoanService loanService;
 
-    public MemberController(MemberService memberService) {
+    public MemberController(MemberService memberService,LoanService loanService) {
         this.memberService = memberService;
+        this.loanService = loanService;
     }
 
     @Operation(summary = "List all members")
@@ -49,5 +53,11 @@ public class MemberController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteMember(@PathVariable Long id) {
         memberService.deleteMember(id);
+    }
+
+    @Operation(summary = "List all loans of one member")
+    @GetMapping("/{id}/loans")
+    public List<Loan> getLoansOfMember(@PathVariable Long id) {
+        return loanService.getLoansByMember(id);
     }
 }
