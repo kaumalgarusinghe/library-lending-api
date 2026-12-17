@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/loans")
@@ -41,5 +42,11 @@ public class LoanController {
     @PostMapping("/{id}/return")
     public Loan returnItem(@PathVariable Long id) {
         return loanService.returnItem(id);
+    }
+
+    @Operation(summary = "Summary of loans: counts, overdue loans and total fines")
+    @GetMapping("/summary")
+    public Map<String, Object> getSummary() {
+        return loanService.getSummary();
     }
 }

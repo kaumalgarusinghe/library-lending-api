@@ -12,7 +12,10 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class LoanService {
@@ -87,6 +90,36 @@ public class LoanService {
         }
         loan.setReturnDate(today);
         return loanRepository.save(loan);
+    }
+
+    public Map<String, Object> getSummary() {
+        List<Loan> loans = loanRepository.findAll();
+        LocalDate today = LocalDate.now(clock);
+
+        long activeLoans = loans.stream()
+                .filter(loan -> loan.getReturnDate() == null)
+                .count();
+
+        long overdueLoans = loans.stream()
+                .filter(loan -> loan.getReturnDate() == null && loan.getDueDate().isBefore(today))
+                .count();
+
+        double totalFines = loans.stream()
+                .mapToDouble(Loan::getFine)
+                .sum();
+
+        Map<String, Long> loansPerItemType = loans.stream()
+                .collect(Collectors.groupingBy(
+                        loan -> itemService.getItem(loan.getItemId()).getType(),
+                        Collectors.counting()));
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("totalLoans", loans.size());
+        summary.put("activeLoans", activeLoans);
+        summary.put("overdueLoans", overdueLoans);
+        summary.put("totalFines", totalFines);
+        summary.put("loansPerItemType", loansPerItemType);
+        return summary;
     }
 
 
