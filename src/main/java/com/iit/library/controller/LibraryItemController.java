@@ -19,10 +19,10 @@ public class LibraryItemController {
         this.itemService = itemService;
     }
 
-    @Operation(summary = "List all library items")
+    @Operation(summary = "List library items, optionally filtered by type (BOOK, DVD, JOURNAL)")
     @GetMapping
-    public List<LibraryItem> getAllItems() {
-        return itemService.getAllItems();
+    public List<LibraryItem> getAllItems(@RequestParam(required = false) String type) {
+        return itemService.searchItems(type);
     }
 
     @Operation(summary = "Get one library item by id")
