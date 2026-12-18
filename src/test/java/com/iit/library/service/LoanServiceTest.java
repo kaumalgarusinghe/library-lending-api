@@ -1,0 +1,102 @@
+package com.iit.library.service;
+
+import com.iit.library.exception.BadRequestException;
+import com.iit.library.exception.ConflictException;
+import com.iit.library.model.Book;
+import com.iit.library.model.Journal;
+import com.iit.library.model.LibraryItem;
+import com.iit.library.model.Loan;
+import com.iit.library.repository.LoanRepository;
+import com.iit.library.rule.FineRule;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class LoanServiceTest {
+
+    @Mock
+    private LoanRepository loanRepository;
+    @Mock
+    private MemberService memberService;
+    @Mock
+    private LibraryItemService itemService;
+    @Mock
+    private FineRule fineRule;
+
+    // "today" is fixed at 10 January 2027
+    private final Clock clock = Clock.fixed(Instant.parse("2027-01-10T00:00:00Z"), ZoneOffset.UTC);
+
+    private LoanService loanService;
+
+    @BeforeEach
+    void setUp() {
+        loanService = new LoanService(loanRepository, memberService, itemService, clock, fineRule);
+    }
+
+    @Test
+    void borrowIsRejectedWhenItemIsAlreadyOnLoan() {
+        Loan activeLoan = new Loan(1L, 1L, 1L, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 22), null, 0.0);
+        when(loanRepository.findByItemId(1L)).thenReturn(List.of(activeLoan));
+
+        assertThrows(ConflictException.class, () -> loanService.borrow(5L, 1L));
+    }
+
+    @Test
+    void borrowIsRejectedWhenMemberHasAnOverdueLoan() {
+        Loan overdueLoan = new Loan(2L, 2L, 3L, LocalDate.of(2026, 12, 20), LocalDate.of(2027, 1, 1), null, 0.0);
+        when(loanRepository.findByMemberId(2L)).thenReturn(List.of(overdueLoan));
+
+        assertThrows(ConflictException.class, () -> loanService.borrow(2L, 4L));
+    }
+
+    @Test
+    void borrowSetsDueDateFromTheItemsOwnLoanPeriod() {
+        when(itemService.getItem(1L)).thenReturn(new Book(1L, "Clean Code", "Robert C. Martin"));
+        when(loanRepository.save(any(Loan.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Loan loan = loanService.borrow(5L, 1L);
+
+        // a book is lent for 21 days: 10 January + 21 days = 31 January
+        assertEquals(LocalDate.of(2027, 1, 31), loan.getDueDate());
+    }
+
+    @Test
+    void returnIsRejectedWhenLoanIsAlreadyReturned() {
+        Loan returnedLoan = new Loan(1L, 1L, 1L, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 22),
+                LocalDate.of(2027, 1, 5), 0.0);
+        when(loanRepository.findById(1L)).thenReturn(Optional.of(returnedLoan));
+
+        assertThrows(BadRequestException.class, () -> loanService.returnItem(1L));
+    }
+
+    @Test
+    void lateReturnGetsTheFineFromTheFineRule() {
+        Loan lateLoan = new Loan(1L, 1L, 3L, LocalDate.of(2027, 1, 2), LocalDate.of(2027, 1, 5), null, 0.0);
+        LibraryItem journal = new Journal(3L, "IEEE Software", 42);
+        when(loanRepository.findById(1L)).thenReturn(Optional.of(lateLoan));
+        when(itemService.getItem(3L)).thenReturn(journal);
+        when(fineRule.calculateFine(journal, 5L)).thenReturn(1.25);
+        when(loanRepository.save(any(Loan.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Loan returned = loanService.returnItem(1L);
+
+        // due on 5 January, returned on 10 January: 5 days late
+        assertEquals(1.25, returned.getFine(), 0.001);
+        assertEquals(LocalDate.of(2027, 1, 10), returned.getReturnDate());
+    }
+}
