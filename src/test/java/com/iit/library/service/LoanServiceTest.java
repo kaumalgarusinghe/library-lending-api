@@ -27,6 +27,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import com.iit.library.exception.NotFoundException;
 
+import com.iit.library.model.DVD;
+import com.iit.library.model.PopularItem;
+
 @ExtendWith(MockitoExtension.class)
 class LoanServiceTest {
 
@@ -112,5 +115,27 @@ class LoanServiceTest {
         when(loanRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class, () -> loanService.returnItem(99L));
+    }
+
+    @Test
+    void popularItemsAreSortedByLoanCountAndLimited() {
+        Loan a1 = new Loan(1L, 1L, 1L, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 22), LocalDate.of(2027, 1, 5), 0.0);
+        Loan a2 = new Loan(2L, 2L, 1L, LocalDate.of(2027, 1, 2), LocalDate.of(2027, 1, 23), LocalDate.of(2027, 1, 6), 0.0);
+        Loan a3 = new Loan(3L, 3L, 1L, LocalDate.of(2027, 1, 3), LocalDate.of(2027, 1, 24), LocalDate.of(2027, 1, 7), 0.0);
+        Loan b1 = new Loan(4L, 1L, 2L, LocalDate.of(2027, 1, 4), LocalDate.of(2027, 1, 11), LocalDate.of(2027, 1, 8), 0.0);
+        when(loanRepository.findAll()).thenReturn(List.of(a1, a2, a3, b1));
+        when(itemService.getItem(1L)).thenReturn(new Book(1L, "Clean Code", "Robert C. Martin"));
+        when(itemService.getItem(2L)).thenReturn(new DVD(2L, "The Matrix", 136));
+
+        List<PopularItem> result = loanService.getPopularItems(1);
+
+        assertEquals(1, result.size());
+        assertEquals(1L, result.get(0).getItemId().longValue());
+        assertEquals(3L, result.get(0).getLoanCount());
+    }
+
+    @Test
+    void popularItemsRejectsALimitBelowOne() {
+        assertThrows(BadRequestException.class, () -> loanService.getPopularItems(0));
     }
 }
