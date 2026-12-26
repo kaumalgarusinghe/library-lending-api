@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import com.iit.library.exception.NotFoundException;
 
 @ExtendWith(MockitoExtension.class)
 class LoanServiceTest {
@@ -98,5 +99,18 @@ class LoanServiceTest {
         // due on 5 January, returned on 10 January: 5 days late
         assertEquals(1.25, returned.getFine(), 0.001);
         assertEquals(LocalDate.of(2027, 1, 10), returned.getReturnDate());
+    }
+    @Test
+    void borrowIsRejectedWhenMemberDoesNotExist() {
+        when(memberService.getMember(99L)).thenThrow(new NotFoundException("Member 99 not found"));
+
+        assertThrows(NotFoundException.class, () -> loanService.borrow(99L, 1L));
+    }
+
+    @Test
+    void returnIsRejectedWhenLoanDoesNotExist() {
+        when(loanRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class, () -> loanService.returnItem(99L));
     }
 }
