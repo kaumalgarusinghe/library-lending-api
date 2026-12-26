@@ -17,6 +17,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import com.iit.library.model.PopularItem;
+import java.util.Comparator;
+
 @Service
 public class LoanService {
 
@@ -120,6 +123,27 @@ public class LoanService {
         summary.put("totalFines", totalFines);
         summary.put("loansPerItemType", loansPerItemType);
         return summary;
+    }
+
+    public List<PopularItem> getPopularItems(int limit) {
+        if (limit < 1) {
+            throw new BadRequestException("Limit must be at least 1");
+        }
+
+        // 1. count how many loans each item has
+        Map<Long, Long> loanCounts = loanRepository.findAll().stream()
+                .collect(Collectors.groupingBy(Loan::getItemId, Collectors.counting()));
+
+        // 2. turn each count into a PopularItem, 3. sort (most loans first, ties by title), keep the top N
+        return loanCounts.entrySet().stream()
+                .map(entry -> {
+                    LibraryItem item = itemService.getItem(entry.getKey());
+                    return new PopularItem(item.getId(), item.getTitle(), item.getType(), entry.getValue());
+                })
+                .sorted(Comparator.comparingLong(PopularItem::getLoanCount).reversed()
+                        .thenComparing(PopularItem::getTitle))
+                .limit(limit)
+                .toList();
     }
 
 
