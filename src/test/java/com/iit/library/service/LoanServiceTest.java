@@ -138,4 +138,22 @@ class LoanServiceTest {
     void popularItemsRejectsALimitBelowOne() {
         assertThrows(BadRequestException.class, () -> loanService.getPopularItems(0));
     }
+
+    @Test
+    void popularItemsReturnsFewerResultsWhenLimitIsLargerThanTheData() {
+        Loan a1 = new Loan(1L, 1L, 1L, LocalDate.of(2027, 1, 1), LocalDate.of(2027, 1, 22), LocalDate.of(2027, 1, 5), 0.0);
+        Loan a2 = new Loan(2L, 2L, 1L, LocalDate.of(2027, 1, 2), LocalDate.of(2027, 1, 23), LocalDate.of(2027, 1, 6), 0.0);
+        Loan b1 = new Loan(3L, 3L, 2L, LocalDate.of(2027, 1, 3), LocalDate.of(2027, 1, 10), LocalDate.of(2027, 1, 8), 0.0);
+        when(loanRepository.findAll()).thenReturn(List.of(a1, a2, b1));
+        when(itemService.getItem(1L)).thenReturn(new Book(1L, "Clean Code", "Robert C. Martin"));
+        when(itemService.getItem(2L)).thenReturn(new DVD(2L, "The Matrix", 136));
+
+        List<PopularItem> result = loanService.getPopularItems(5);
+
+        // only two items were ever borrowed, so only two come back, most borrowed first
+        assertEquals(2, result.size());
+        assertEquals(1L, result.get(0).getItemId().longValue());
+        assertEquals(2L, result.get(0).getLoanCount());
+        assertEquals(2L, result.get(1).getItemId().longValue());
+    }
 }
