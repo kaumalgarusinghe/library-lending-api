@@ -18,7 +18,7 @@ I used Claude (Sonnet 5.5) as a coding helper during this project. It helped me 
 | 2026-12-17 to 12-26 | Claude Sonnet 5.5 | Tests | First draft of the unit and controller tests | Ran `./mvnw test` (19 passing) and fixed the imports | 721dae9, d093c5d, 8c836a5, d6c3521, ac7eaa8, ad8a8a6 |
 | 2026-12-26 to 12-28 | Claude Sonnet 5.5 | My extension: most popular items | First draft of PopularItem, the LoanService method, the endpoint and the tests | Ran the tests. The design choices (default of 3, ties by title, never-borrowed items left out) are mine | 3cfd614, 35dfea7, aa80df1, a13033d, 70ecc10 |
 | 2026-12-29 | Claude Sonnet 5.5 | README and UML | A README template and the PlantUML text | Checked each endpoint and rate against my code, rendered the diagram and compared it with my classes | 808e369, 1bf392f |
-| 2027-01-02 | Claude Sonnet 5.5 | This file | Layout and wording | Checked every row against GitHub and changed what wasn't true | [hash after commit] |
+| 2027-01-02 | Claude Sonnet 5.5 | This file | Layout and wording | Checked every row against GitHub and changed what wasn't true | e1246b9 |
 
 ## Notes
 
